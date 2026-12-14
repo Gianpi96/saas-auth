@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.v1.router import api_router
-from app.config.database import engine, Base
+from app.config.database import engine
 from app.config.settings import get_settings
 from app.middleware.tenant_middleware import TenantMiddleware
 from app.models import tenant as tenant_models  # noqa: F401
@@ -34,9 +34,7 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("🚀 Avvio applicazione (Step 2 — Tenant Isolation)...")
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-        logger.info("✅ Tabelle schema public verificate/create")
+    # Lo schema public nasce SOLO dalle migrazioni: `alembic upgrade head` (vedi README).
     yield
     logger.info("🛑 Spegnimento applicazione...")
     await engine.dispose()

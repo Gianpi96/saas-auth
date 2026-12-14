@@ -1,0 +1,24 @@
+{
+  "gates": {
+    "lint": "FALLITO",
+    "typecheck": "FALLITO",
+    "unit": "SUPERATO",
+    "integration": "SUPERATO",
+    "abuse": "SUPERATO",
+    "e2e": "SALTATO",
+    "security_scan": "FALLITO",
+    "dependency_scan": "SUPERATO",
+    "secrets": "FALLITO",
+    "accessibility": "NON CONFIGURATO",
+    "build": "SUPERATO",
+    "smoke": "SUPERATO",
+    "staging": "NON VERIFICABILE",
+    "rollback": "NON VERIFICABILE",
+    "migrations": "SUPERATO",
+    "backup_restore": "NON VERIFICABILE",
+    "concurrency": "NON CONFIGURATO",
+    "load": "NON CONFIGURATO",
+    "authorization": "SUPERATO",
+    "dast": "SALTATO"
+  }
+}
