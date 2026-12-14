@@ -1,0 +1,27 @@
+{
+  "kit_version": "3.2",
+  "name": "saas-auth",
+  "flow": "modifica",
+  "type": "saas",
+  "profiles": [
+    "SAAS"
+  ],
+  "risks": [
+    "DATI PERSONALI",
+    "INFRASTRUTTURA"
+  ],
+  "agent_level": "non applicabile",
+  "files": [
+    "32_MOD_SAAS.md",
+    "45_CHECKLIST_SICUREZZA_APPLICATIVA.md",
+    "46_LEGALE_WEB_E_PRIVACY.md",
+    "47_DESIGN_ANTI_SLOP.md",
+    "48_SKILLS_BACKEND.md",
+    "60_MODELLO_MINACCE.md",
+    "61_PRODUZIONE_E_INCIDENTI.md",
+    "63_ADOZIONE_E_MANUTENZIONE.md",
+    "44_QUALITY_GATES.md"
+  ],
+  "profile": "FULL",
+  "claude_mode": "compact"
+}
