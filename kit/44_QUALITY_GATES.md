@@ -57,7 +57,7 @@ Un gate senza comando per lo stack è SALTATO con motivo, non «superato» per d
 **Descritto vs configurato:** ogni gate ha due informazioni, «configurato?» (esiste un comando) ed «esito». `tools/run_gates.py` legge `vibe.gates.json` ed esegue i comandi senza shell.
 
 ## 4. Repo esistente
-1. **Baseline prima di toccare:** esegui i gate prima dell'intervento e salva il risultato. Dopo, confronta: distingui i problemi nuovi da quelli preesistenti.
+1. **Baseline prima di toccare:** esegui i gate prima dell'intervento e salva il risultato (`--save-baseline`). Dopo, confronta (`--baseline`): blocca solo ciò che è peggiorato o che la baseline non conosce; i rossi preesistenti restano nel debito e l'esito lo dice («OK RISPETTO ALLA BASELINE»). È la modalità per lavorare e per la CI delle PR. La consegna resta severa: `vibe.py ready` non usa la baseline e un gate obbligatorio rosso è sempre un blocco.
 2. **Dipendenze prima della consegna:** un repository consegnato con vulnerabilità note nel dependency scan non è consegnabile. Gli aggiornamenti sono un intervento a parte, con test.
 3. **Limiti dell'ambiente:** un gate che fallisce per cause esterne (rete, database o Redis assenti) è `NON VERIFICABILE QUI`, con la causa scritta.
 4. **Prima di lanciare i gate di un repository non tuo**, leggi i comandi con `python tools/run_gates.py --list`: sono comandi che girano sul tuo computer.

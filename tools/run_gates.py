@@ -141,6 +141,19 @@ def verdict(results):
     return 2 if incompl else 0
 
 
+def verdict_vs_baseline(results, baseline):
+    """Come verdict(), ma un gate nello STESSO stato della baseline non blocca: e' debito noto (63 §4).
+    Blocca solo cio' che e' peggiorato o che la baseline non conosce."""
+    def known(r):
+        return baseline.get(r["id"]) == r["stato"]
+    block = [r for r in results if r["required"] and r["stato"] in ("FALLITO", "NON CONFIGURATO") and not known(r)]
+    if block:
+        return 1
+    incompl = [r for r in results if r["required"] and not known(r) and (
+        r["stato"] == "NON VERIFICABILE" or (r["stato"] == "SALTATO" and not r["accepted_by"]))]
+    return 2 if incompl else 0
+
+
 def load_config(path):
     with open(path, encoding="utf-8") as f:
         cfg = json.load(f)
@@ -242,7 +255,7 @@ def main(argv=None):
             continue
         gcfg = cfg["gates"].get(gid, {"required": False})
         results.append(run_one(gid, gcfg, cwd, cfg.get("timeout", DEFAULT_TIMEOUT)))
-    code = verdict(results)
+    code = verdict_vs_baseline(results, baseline) if a.baseline else verdict(results)
     pre, new_block, missing_in_base = [], [], []
     if a.baseline:
         for r in results:
@@ -260,8 +273,14 @@ def main(argv=None):
         for r in results:
             if r["stato"] == "FALLITO" and r["tail"]:
                 print("\n--- %s (ultime righe) ---\n%s" % (r["id"], r["tail"]))
-    print("\nESITO: %s" % {0: "OK", 1: "BLOCCO", 2: "INCOMPLETO"}[code])
-    if a.baseline and code == 1:
+    debt = [r["id"] for r in results if r["required"] and r["stato"] != "SUPERATO" and baseline.get(r["id"]) == r["stato"]] if a.baseline else []
+    label = {0: "OK", 1: "BLOCCO", 2: "INCOMPLETO"}[code]
+    if code == 0 and debt:
+        label = "OK RISPETTO ALLA BASELINE (non tutti i gate sono superati)"
+    print("\nESITO: %s" % label)
+    if a.baseline:
+        if code == 0 and debt:
+            print("Nessun peggioramento rispetto alla baseline. Restano NON superati e nel debito (docs/debito-tecnico.md): %s" % ", ".join(debt))
         if new_block:
             print("NUOVI rispetto alla baseline (da correggere nel task): %s" % ", ".join(new_block))
         if missing_in_base:

@@ -130,19 +130,19 @@ Se i test passano: JWT e RBAC funzionano correttamente.
 
 ---
 
-### Passo 5 — Avvia il server
+### Passo 5 — Crea lo schema e avvia il server
+
+Lo schema `public` (tabelle `tenants` e `refresh_tokens`) nasce dalle migrazioni, non all'avvio dell'app:
 
 ```powershell
-# Dalla root del progetto (dove c'è app/)
+# Dalla root del progetto: crea o aggiorna lo schema (usa SYNC_DATABASE_URL del .env)
+alembic upgrade head
+
+# Poi avvia il server
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-Al primo avvio vedrai:
-```
-INFO  | Avvio applicazione...
-INFO  | Tabelle schema public verificate/create   ← crea tabella tenants
-INFO  | Application startup complete.
-```
+**Database creato con una versione precedente** (le tabelle esistono già perché le creava l'app all'avvio): non lanciare `alembic upgrade head`, ma registra la versione con `alembic stamp 0001`. Procedura completa in `docs/runbook.md`.
 
 Apri nel browser: http://localhost:8000/docs
 
@@ -260,6 +260,12 @@ senza fare query aggiuntive al DB per risolvere il tenant. Il compromesso: il to
 ## Comandi utili
 
 ```powershell
+# Applica le migrazioni (prima di ogni avvio dopo un aggiornamento)
+alembic upgrade head
+
+# Nuova migrazione dopo una modifica ai modelli dello schema public
+alembic revision --autogenerate -m "descrizione"
+
 # Avvia in modalità development (reload automatico)
 uvicorn app.main:app --reload
 

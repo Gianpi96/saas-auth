@@ -70,7 +70,7 @@ Senior engineer su codice che non hai scritto. Rischio principale: **la regressi
 
 Mostra il diff riga per riga. Spiega in due o tre righe cosa cambia e perché. Elenca effetti collaterali, rischi residui e ciò che non è stato testato. Branch dedicato, commit piccoli.
 
-Nella stessa PR: `SPEC.md` aggiornata se il comportamento cambia (intervento evolutivo); problemi trovati e non risolti aggiunti a `docs/debito-tecnico.md`; `INTAKE.md` archiviato in `docs/interventi/AAAA-MM-GG-titolo.md` con questo report in fondo (`63` §3-5).
+Nella stessa PR: `SPEC.md` aggiornata se il comportamento cambia (intervento evolutivo); problemi trovati e non risolti aggiunti a `docs/debito-tecnico.md`; copia di `INTAKE.md` archiviata in `docs/interventi/AAAA-MM-GG-titolo.md` con questo report in fondo, e `INTAKE.md` riportato al modello vuoto tenendo il blocco ROUTING (`63` §3-5).
 
 ## §7 — Report di fine intervento
 

@@ -35,7 +35,7 @@ Un intervento fatto bene ma non documentato costringe il prossimo a ricominciare
 - `vibe.py validate` segnala i file del kit non tracciati da git.
 
 ## 4. Baseline e regressioni tra interventi
-- `docs/gates-baseline.json` fotografa lo stato dei gate. Ogni intervento si confronta con lei: `python vibe.py gates . --baseline docs/gates-baseline.json`. Un gate rosso già in baseline è PREESISTENTE (non blocca l'intervento, resta nel debito); un gate rosso nuovo è una regressione e blocca.
+- `docs/gates-baseline.json` fotografa lo stato dei gate. Ogni intervento si confronta con lei: `python vibe.py gates . --baseline docs/gates-baseline.json`, e così anche la CI delle PR (`reference/ci/gates.yml` con `--baseline`). Un gate rosso già in baseline è PREESISTENTE (non blocca l'intervento, resta nel debito); un gate rosso nuovo è una regressione e blocca. La consegna (`vibe.py ready`) invece non usa la baseline: con debito rosso aperto il progetto non è PRONTO.
 - Quando un intervento preventivo fa diventare verde un gate, si aggiorna la baseline nella stessa PR (`--save-baseline`). La baseline migliora e non peggiora mai: aggiornarla per nascondere un gate diventato rosso è un fallimento del lavoro (`44` §6).
 - Il numero di test passati non scende tra un intervento e l'altro (`44` §6).
 

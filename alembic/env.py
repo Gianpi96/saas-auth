@@ -3,12 +3,14 @@ alembic/env.py
 ───────────────
 Configurazione Alembic per le migrazioni dello schema "public".
 
-NOTA: Gestisce solo lo schema public (tabella tenants).
+NOTA: Gestisce solo lo schema public (tabelle tenants e refresh_tokens).
 Le tabelle degli schema tenant sono create dinamicamente
-da tenant_service.py al momento del provisioning.
+da tenant_service.py al momento del provisioning: include_object le esclude,
+cosi' l'autogenerate non prova mai a crearle in public.
 """
 from logging.config import fileConfig
 
+import sqlalchemy as sa
 from sqlalchemy import engine_from_config, pool
 
 from alembic import context
@@ -17,6 +19,7 @@ from alembic import context
 from app.config.settings import get_settings
 from app.config.database import Base
 from app.models.tenant import Tenant  # noqa: F401
+from app.models.refresh_token import RefreshToken  # noqa: F401
 
 config = context.config
 settings = get_settings()
@@ -30,6 +33,22 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 
+def include_object(obj, name, type_, reflected, compare_to):
+    """Solo le tabelle dello schema public sono gestite dalle migrazioni."""
+    if type_ == "table":
+        return getattr(obj, "schema", None) == "public"
+    return True
+
+
+def compare_type(context, inspected_column, metadata_column, inspected_type, metadata_type):
+    """Un ENUM dello schema public riletto dal database perde lo schema: non e' una differenza.
+    Uguali solo se nome e valori coincidono; per tutto il resto vale il confronto standard."""
+    if isinstance(inspected_type, sa.Enum) and isinstance(metadata_type, sa.Enum):
+        if inspected_type.name == metadata_type.name and list(inspected_type.enums) == list(metadata_type.enums):
+            return False
+    return None
+
+
 def run_migrations_offline() -> None:
     url = config.get_main_option("sqlalchemy.url")
     context.configure(
@@ -38,6 +57,8 @@ def run_migrations_offline() -> None:
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
         include_schemas=True,
+        include_object=include_object,
+        compare_type=compare_type,
         version_table_schema="public",
     )
     with context.begin_transaction():
@@ -55,6 +76,8 @@ def run_migrations_online() -> None:
             connection=connection,
             target_metadata=target_metadata,
             include_schemas=True,
+            include_object=include_object,
+        compare_type=compare_type,
             version_table_schema="public",
         )
         with context.begin_transaction():

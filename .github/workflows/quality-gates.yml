@@ -1,0 +1,76 @@
+# Workflow GitHub Actions per i quality gate (copia in .github/workflows/gates.yml) [kit v3.1]
+# STATO: eseguito su GitHub su un progetto reale FastAPI + PostgreSQL (14/12/2026): blocca con gate rossi, passa con gate verdi.
+# Esegue i comandi di vibe.gates.json con tools/run_gates.py: l'esito in CI e' indipendente dall'AI che ha scritto il codice.
+# Il controllo del report nella descrizione della PR sta in un workflow SEPARATO (pr-report.yml). Non unirli:
+# se questo workflow reagisse alla modifica della descrizione ("edited"), creerebbe un controllo "skipped" sullo stesso
+# commit, e GitHub conta come superato un controllo obbligatorio saltato. Bastava modificare la descrizione di una PR
+# con i gate rossi per renderla unibile (trovato nella prova del 14/12/2026).
+# Rendi OBBLIGATORI quality-gates e pr-report nella protezione del branch principale (44 §7).
+# Sicurezza: azioni bloccate a una versione (Dependabot le aggiorna); token in sola lettura; credenziali non persistite.
+name: quality-gates
+on:
+  pull_request:          # tipi predefiniti: opened, synchronize, reopened. MAI "edited" (vedi sopra)
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: gates-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quality-gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: saas_auth_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      TEST_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/saas_auth_test
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/saas_auth_test
+      SYNC_DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/saas_auth_test
+      JWT_SECRET_KEY: ci-gates-secret-key-non-usare-in-produzione-mai-32b
+      GROQ_API_KEY: test-not-used
+      DEBUG: "false"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # serve a gitleaks per la cronologia
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Installa il progetto e gli strumenti dei gate
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt ruff mypy bandit pip-audit
+      - name: Installa gitleaks
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar -xz gitleaks
+          sudo mv gitleaks /usr/local/bin/
+      - name: Valida il routing
+        run: python vibe.py validate .
+      - name: Esegui i gate (confronto con la baseline)
+        run: python tools/run_gates.py --baseline docs/gates-baseline.json --report gates-report.md --verbose
+      - name: Riepilogo nella pagina del job
+        if: always()
+        run: |
+          if [ -f gates-report.md ]; then cat gates-report.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Salva il report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: gates-report
+          path: gates-report.md
+          if-no-files-found: warn
+

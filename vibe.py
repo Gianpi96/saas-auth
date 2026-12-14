@@ -459,7 +459,14 @@ def cmd_new(ns):
     print("Progetto creato in %s" % target)
     print("Routing: profili %s | rischi %s | agente %s | %s" % (" + ".join(r["profiles"]), ", ".join(r["risks"]) or "-", r["agent_level"], r["profile"]))
     print("DA FARE TU: confermare il routing in %s (campo 'confermato da'), compilare la specifica, configurare i comandi in vibe.gates.json." % doc)
-    print("NOTA: nessun gate e' configurato: `python vibe.py gates` riportera' NON CONFIGURATO finche' non li scrivi.")
+    try:
+        nconf = sum(1 for v in json.loads(read(os.path.join(target, "vibe.gates.json")))["gates"].values() if v.get("argv"))
+    except (OSError, ValueError, KeyError):
+        nconf = 0
+    if nconf == 0:
+        print("NOTA: nessun gate e' configurato: `python vibe.py gates` riportera' NON CONFIGURATO finche' non li scrivi.")
+    else:
+        print("Gate gia' configurati in vibe.gates.json: %d (lasciati intatti)." % nconf)
     return 0
 
 
@@ -984,6 +991,7 @@ def cmd_adopt(ns):
         rows.append("| D%d | %s | %s | %s | audit adozione | [DA DECIDERE] | [DA DECIDERE] | APERTO |" % (
             i, c.replace("|", "/"), (dt or "-").replace("|", "/"), risk))
     ns.debt_rows = "\n".join(rows) + "\n" if rows else ""
+    debt_existed = os.path.isfile(os.path.join(target, "docs", "debito-tecnico.md"))
     code = cmd_new(ns)
     if code != 0:
         return code
@@ -992,7 +1000,10 @@ def cmd_adopt(ns):
     print("\nADOZIONE (63 §1) — %d righe di codice." % loc)
     if loc > LARGE_LOC and not ns.grande:
         print("SUGGERIMENTO: oltre %d righe: valuta `--grande` (62). Rilancia adopt con --grande: non sovrascrive nulla." % LARGE_LOC)
-    print("Debito tecnico: %d voci dall'audit in docs/debito-tecnico.md (euristiche: verificale)." % len(rows))
+    if debt_existed:
+        print("Debito tecnico: docs/debito-tecnico.md esisteva ed e' rimasto intatto. L'audit di oggi trova %d voci: confrontale a mano." % len(rows))
+    else:
+        print("Debito tecnico: %d voci dall'audit in docs/debito-tecnico.md (euristiche: verificale)." % len(rows))
     import io, contextlib
     with contextlib.redirect_stdout(io.StringIO()) as buf:
         cmd_suggest_gates(argparse.Namespace(dir=target, write=True))

@@ -14,7 +14,7 @@
     "smoke": "SUPERATO",
     "staging": "NON VERIFICABILE",
     "rollback": "NON VERIFICABILE",
-    "migrations": "FALLITO",
+    "migrations": "SUPERATO",
     "backup_restore": "NON VERIFICABILE",
     "concurrency": "NON CONFIGURATO",
     "load": "NON CONFIGURATO",
